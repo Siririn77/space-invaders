@@ -1,0 +1,1405 @@
+<!-- СТИЛИ -->
+<style>
+    /* Контейнер игры */
+    .invaders-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0;
+      background: #fff;
+      border-radius: 1rem;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      overflow: hidden;
+      position: relative;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Заголовок */
+    #invaders-widget .game-header {
+      background: linear-gradient(135deg, #2563eb, #4f8dff);
+      color: white;
+      padding: 1.5rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #invaders-widget .game-header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+      animation: invaders-rotate 20s linear infinite;
+    }
+
+    @keyframes invaders-rotate {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    #invaders-widget .game-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    #invaders-widget .game-subtitle {
+      font-size: 0.875rem;
+      opacity: 0.9;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Игровое поле (общая зона контента) */
+    #invaders-widget .game-content {
+      padding: 1rem;
+      background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+      min-height: 500px;
+      position: relative;
+    }
+
+    /* Статистика (HUD) */
+    #invaders-widget .stats-container {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding: 0.75rem;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 0.75rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    #invaders-widget .stat-card {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border-radius: 0.5rem;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+    }
+
+    #invaders-widget .stat-label {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      font-weight: 600;
+    }
+
+    #invaders-widget .stat-value {
+      font-size: 1rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #invaders-widget .stat-value.score {
+      color: #2563eb;
+    }
+
+    #invaders-widget .stat-value.level {
+      color: #10b981;
+    }
+
+    #invaders-widget .stat-value.lives {
+      color: #dc2626;
+    }
+
+    /* Игровое поле — зона, где летают корабль, враги и снаряды */
+    #invaders-widget .game-field {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      background: linear-gradient(180deg, #1e293b 0%, #334155 100%);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.35);
+      border: 1.5px solid #e2e8f0;
+    }
+
+    /* Декоративные «звёзды» на фоне поля */
+    #invaders-widget .game-field::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 60% 70%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1px 1px at 80% 20%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1px 1px at 35% 85%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1px 1px at 90% 60%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 10% 65%, rgba(255, 255, 255, 0.4), transparent);
+      animation: invaders-stars 6s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes invaders-stars {
+      from {
+        opacity: 0.4;
+      }
+
+      to {
+        opacity: 0.9;
+      }
+    }
+
+    /* Базовый стиль карточек-объектов (общий для корабля и врагов) */
+    #invaders-widget .card {
+      position: absolute;
+      background: #fff;
+      border-radius: 0.375rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+      user-select: none;
+      border: 1.5px solid #e2e8f0;
+      will-change: transform;
+    }
+
+    /* Корабль игрока — карточка в сине-голубом стиле */
+    #invaders-widget .ship {
+      width: 56px;
+      height: 64px;
+      background: linear-gradient(135deg, #2563eb, #4f8dff);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+      transition: transform 0.08s linear;
+    }
+
+    /* Анимация попадания по кораблю (мигание) */
+    #invaders-widget .ship.hit {
+      animation: invaders-ship-hit 0.5s ease;
+    }
+
+    @keyframes invaders-ship-hit {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      25%,
+      75% {
+        opacity: 0.2;
+      }
+
+      50% {
+        opacity: 1;
+      }
+    }
+
+    /* Враги — карточки разных «мастей»/типов */
+    #invaders-widget .enemy {
+      transition: transform 0.12s linear;
+      animation: invaders-enemy-spawn 0.35s ease backwards;
+    }
+
+    @keyframes invaders-enemy-spawn {
+      from {
+        opacity: 0;
+        transform: translate(var(--x), var(--y)) scale(0.3);
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* Тип 1 — «пехота» (красная масть) */
+    #invaders-widget .enemy.type-1 {
+      width: 44px;
+      height: 52px;
+      background: linear-gradient(135deg, #ffffff 0%, #fef2f2 100%);
+      color: #dc2626;
+    }
+
+    /* Тип 2 — «быстрый» (фиолетовый, чуть меньше) */
+    #invaders-widget .enemy.type-2 {
+      width: 40px;
+      height: 48px;
+      background: linear-gradient(135deg, #ffffff 0%, #faf5ff 100%);
+      color: #a855f7;
+    }
+
+    /* Тип 3 — «тяжёлый» (тёмный, крупнее, больше очков) */
+    #invaders-widget .enemy.type-3 {
+      width: 52px;
+      height: 60px;
+      background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+      color: #fbbf24;
+      border: 1.5px solid #4b5563;
+    }
+
+    /* Эффект уничтожения врага */
+    #invaders-widget .enemy.dying {
+      animation: invaders-enemy-die 0.3s ease forwards;
+      pointer-events: none;
+    }
+
+    @keyframes invaders-enemy-die {
+      from {
+        opacity: 1;
+        filter: brightness(1);
+      }
+
+      to {
+        opacity: 0;
+        transform: translate(var(--x), var(--y)) scale(1.6) rotate(25deg);
+        filter: brightness(2.5);
+      }
+    }
+
+    /* Снаряд игрока */
+    #invaders-widget .bullet {
+      position: absolute;
+      width: 5px;
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fbbf24, #f59e0b);
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+      will-change: transform;
+    }
+
+    /* Снаряд врага */
+    #invaders-widget .bullet.enemy-bullet {
+      background: linear-gradient(180deg, #f87171, #dc2626);
+      box-shadow: 0 0 8px rgba(220, 38, 38, 0.8);
+    }
+
+    /* Защитная ограда — рубеж, за который врагам нельзя заходить */
+    #invaders-widget .defense-line {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 0;
+      border-top: 2px dashed rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Световое свечение под оградой для наглядности */
+    #invaders-widget .defense-line::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 18px;
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.18), transparent);
+    }
+
+
+    /* Кнопки управления */
+    #invaders-widget .controls {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    #invaders-widget .btn {
+      padding: 0.625rem 1rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: none;
+      letter-spacing: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #invaders-widget .btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    #invaders-widget .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f8dff);
+      color: white;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.20);
+    }
+
+    #invaders-widget .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.24);
+    }
+
+    #invaders-widget .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    #invaders-widget .btn-secondary {
+      background: #eef2ff;
+      color: #1f2937;
+      border: 1px solid #2563eb;
+    }
+
+    #invaders-widget .btn-secondary:hover {
+      background: #dbeafe;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
+    }
+
+    #invaders-widget .btn-secondary:active {
+      background: #2563eb;
+      color: white;
+    }
+
+    /* Начальный экран */
+    #invaders-widget .start-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: white;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      min-height: 500px;
+    }
+
+    #invaders-widget .start-content {
+      flex: 1;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      overflow-y: auto;
+    }
+
+    #invaders-widget .rules-container {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      margin-bottom: 1.5rem;
+      max-width: 500px;
+      width: 100%;
+    }
+
+    #invaders-widget .rules-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 1.25rem;
+      text-align: center;
+      position: relative;
+    }
+
+    #invaders-widget .rules-title::after {
+      content: '';
+      position: absolute;
+      bottom: -0.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 2px;
+      background: linear-gradient(90deg, #2563eb, #4f8dff);
+      border-radius: 999px;
+    }
+
+    #invaders-widget .rules-grid {
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    #invaders-widget .rule-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      background: #f9fafb;
+      border-radius: 0.5rem;
+      transition: all 0.3s ease;
+      border: 1px solid #e5e7eb;
+    }
+
+    #invaders-widget .rule-icon {
+      font-size: 1.25rem;
+      width: 1.75rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    #invaders-widget .rule-text {
+      flex: 1;
+      color: #4b5563;
+      line-height: 1.4;
+      font-size: 0.875rem;
+    }
+
+    #invaders-widget .start-button {
+      padding: 0.875rem 2.5rem;
+      font-size: 1rem;
+      background: linear-gradient(135deg, #2563eb, #4f8dff);
+      color: white;
+      border: none;
+      border-radius: 0.625rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #invaders-widget .start-button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.24);
+    }
+
+    #invaders-widget .start-button:active {
+      transform: scale(0.98);
+    }
+
+    /* Сообщение об окончании игры (победа / поражение) */
+    #invaders-widget .win-message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 2rem;
+      border-radius: 1rem;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      z-index: 2000;
+      width: 90%;
+      max-width: 350px;
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      animation: invaders-pop 0.3s ease;
+    }
+
+    @keyframes invaders-pop {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.85);
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+
+    #invaders-widget .win-message h2 {
+      font-size: 1.5rem;
+      color: #10b981;
+      margin-bottom: 0.75rem;
+    }
+
+    #invaders-widget .win-message.defeat h2 {
+      color: #dc2626;
+    }
+
+    #invaders-widget .win-message p {
+      color: #9ca3af;
+      margin-bottom: 1.5rem;
+      font-size: 0.875rem;
+    }
+
+    #invaders-widget .win-stats {
+      background: #f8fafc;
+      border-radius: 0.5rem;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    #invaders-widget .win-stat-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+    }
+
+    #invaders-widget .win-stat-row:last-child {
+      margin-bottom: 0;
+    }
+
+    #invaders-widget .win-stat-label {
+      color: #9ca3af;
+    }
+
+    #invaders-widget .win-stat-value {
+      font-weight: 600;
+      color: #000000;
+    }
+
+    #invaders-widget .hidden {
+      display: none !important;
+    }
+
+    /* Подсказка по управлению под полем */
+    #invaders-widget .hint {
+      text-align: center;
+      color: #6b7280;
+      font-size: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    /* Адаптивность для маленьких экранов */
+    @media (max-width: 480px) {
+      #invaders-widget .game-header {
+        padding: 1rem;
+      }
+
+      #invaders-widget .game-title {
+        font-size: 1.25rem;
+      }
+
+      #invaders-widget .game-subtitle {
+        font-size: 0.75rem;
+      }
+
+      #invaders-widget .game-content {
+        padding: 0.5rem;
+        min-height: 400px;
+      }
+
+      #invaders-widget .game-field {
+        height: 430px;
+      }
+
+
+      #invaders-widget .stats-container {
+        gap: 0.25rem;
+        padding: 0.5rem;
+        margin-bottom: 0.75rem;
+      }
+
+      #invaders-widget .stat-card {
+        padding: 0.375rem 0.5rem;
+        gap: 0.25rem;
+      }
+
+      #invaders-widget .stat-label {
+        font-size: 0.625rem;
+      }
+
+      #invaders-widget .stat-value {
+        font-size: 0.875rem;
+      }
+
+      #invaders-widget .controls {
+        margin-top: 0.75rem;
+      }
+
+      #invaders-widget .btn {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.625rem;
+      }
+
+      #invaders-widget .rules-container {
+        padding: 1rem;
+      }
+
+      #invaders-widget .rule-item {
+        padding: 0.5rem;
+        gap: 0.5rem;
+      }
+
+      #invaders-widget .rule-icon {
+        font-size: 1rem;
+        width: 1.25rem;
+      }
+
+      #invaders-widget .rule-text {
+        font-size: 0.75rem;
+      }
+
+      #invaders-widget .start-button {
+        padding: 0.75rem 2rem;
+        font-size: 0.875rem;
+      }
+    }
+
+    /* Предотвращение зума на iOS */
+    @media (max-width: 768px) {
+
+      #invaders-widget input,
+      #invaders-widget select,
+      #invaders-widget textarea,
+      #invaders-widget button {
+        font-size: 16px !important;
+      }
+    }
+  </style>
+
+  <!-- HTML КОНТЕЙНЕР -->
+
+  <div id="invaders-widget" class="invaders-container" tabindex="-1">
+    <div class="game-header">
+      <h1 class="game-title">Космические Захватчики</h1>
+      <p class="game-subtitle">Space Invaders в стиле карт</p>
+    </div>
+
+    <div class="game-content">
+      <div class="stats-container">
+        <div class="stat-card">
+          <span class="stat-label">Очки:</span>
+          <span id="score-display" class="stat-value score">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Уровень:</span>
+          <span id="level-display" class="stat-value level">1</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Жизни:</span>
+          <span id="lives-display" class="stat-value lives">♥♥♥</span>
+        </div>
+      </div>
+
+      <!-- Игровое поле, куда динамически добавляются корабль, враги и снаряды -->
+      <div id="game-field" class="game-field"></div>
+
+      <p class="hint">Управление: ← → или A / D — движение, Пробел — выстрел</p>
+
+      <div class="controls">
+        <button id="new-game-btn" class="btn btn-primary">Новая игра</button>
+        <button id="pause-btn" class="btn btn-secondary">Пауза</button>
+      </div>
+
+      <!-- Экран окончания игры (победа или поражение) -->
+      <div id="win-message" class="win-message hidden">
+        <h2 id="win-title">🎉 Победа!</h2>
+        <p id="win-subtitle">Поздравляем! Вы прошли все уровни!</p>
+        <div class="win-stats">
+          <div class="win-stat-row">
+            <span class="win-stat-label">Очки:</span>
+            <span id="win-score" class="win-stat-value">0</span>
+          </div>
+          <div class="win-stat-row">
+            <span class="win-stat-label">Уровень:</span>
+            <span id="win-level" class="win-stat-value">1</span>
+          </div>
+        </div>
+        <button id="play-again-btn" class="btn btn-primary">Играть снова</button>
+      </div>
+
+      <!-- Стартовый экран с правилами -->
+      <div id="start-screen" class="start-screen">
+        <div class="start-content">
+          <div class="rules-container">
+            <h3 class="rules-title">Правила игры</h3>
+            <div class="rules-grid">
+              <div class="rule-item">
+                <span class="rule-icon">🚀</span>
+                <span class="rule-text">Управляйте кораблём внизу экрана и уничтожайте врагов выстрелами</span>
+              </div>
+              <div class="rule-item">
+                <span class="rule-icon">⌨️</span>
+                <span class="rule-text">Движение — стрелки ← → или клавиши A / D, выстрел — Пробел</span>
+              </div>
+              <div class="rule-item">
+                <span class="rule-icon">👾</span>
+                <span class="rule-text">Разные типы врагов дают разное число очков и движутся по-разному</span>
+              </div>
+              <div class="rule-item">
+                <span class="rule-icon">⚠️</span>
+                <span class="rule-text">Враги не могут пройти за рубеж — они толкутся у него; теряете жизнь, только если вражеский снаряд попадёт по кораблю</span>
+              </div>
+              <div class="rule-item">
+                <span class="rule-icon">🏆</span>
+                <span class="rule-text">Очистите все 3 волны, чтобы победить!</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="start-game-btn" class="start-button">Начать игру</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- СКРИПТ -->
+  <script>
+  (() => {
+  // Ждём готовности DOM перед инициализацией игры
+  function setupGame() {
+    // Функция инициализации игры
+    function initializeGame() {
+      // Запуск игры в IIFE
+      (function () {
+      // ====================== КОНСТАНТЫ ======================
+
+      // Размеры игрового поля (получаем из DOM при инициализации)
+      const FIELD = { width: 0, height: 0 };
+
+      // Параметры корабля игрока
+      const SHIP = {
+        width: 56,
+        height: 64,
+        speed: 6,          // скорость перемещения (px за кадр)
+        shootCooldown: 300 // минимальная пауза между выстрелами (мс)
+      };
+
+      // Скорость снарядов
+      const BULLET_SPEED = 8;        // снаряд игрока (px за кадр)
+      const ENEMY_BULLET_SPEED = 4;  // снаряд врага (px за кадр)
+
+      // Описание типов врагов: размеры, очки, скорость и символ карты
+      const ENEMY_TYPES = {
+        1: { className: 'type-1', width: 44, height: 52, points: 10, speedFactor: 1.0, symbol: '♥' },
+        2: { className: 'type-2', width: 40, height: 48, points: 20, speedFactor: 1.6, symbol: '♦' },
+        3: { className: 'type-3', width: 52, height: 60, points: 30, speedFactor: 0.7, symbol: '♠' }
+      };
+
+      // Конфигурация уровней (минимум 3 уровня сложности)
+      // rows/cols — размер сетки врагов; speed — базовая горизонтальная скорость;
+      // descend — насколько враги опускаются при достижении края;
+      // pattern — паттерн движения ('rows' | 'snake' | 'accelerate');
+      // types — какие типы врагов используются на уровне;
+      // enemyFireChance — вероятность выстрела врага за кадр.
+      const LEVELS = [
+        {
+          rows: 3, cols: 6, speed: 0.8, descend: 10,
+          pattern: 'rows', types: [1], enemyFireChance: 0.0008
+        },
+        {
+          rows: 4, cols: 7, speed: 1.1, descend: 12,
+          pattern: 'snake', types: [1, 2], enemyFireChance: 0.0016
+        },
+        {
+          rows: 4, cols: 8, speed: 1.4, descend: 14,
+          pattern: 'accelerate', types: [1, 2, 3], enemyFireChance: 0.0026
+        }
+      ];
+
+      const START_LIVES = 3;   // стартовое количество жизней
+      const MANEUVER_GAP = 90;  // свободное пространство между оградой и кораблём (px)
+      const MAX_ACCEL = 1.6;    // максимальный множитель ускорения роя (паттерн accelerate)
+
+
+      // ====================== ССЫЛКИ НА DOM ======================
+
+      const widget = document.getElementById('invaders-widget');
+      const field = document.getElementById('game-field');
+      const scoreDisplay = document.getElementById('score-display');
+      const levelDisplay = document.getElementById('level-display');
+      const livesDisplay = document.getElementById('lives-display');
+      const startScreen = document.getElementById('start-screen');
+      const winMessage = document.getElementById('win-message');
+      const winTitle = document.getElementById('win-title');
+      const winSubtitle = document.getElementById('win-subtitle');
+      const winScore = document.getElementById('win-score');
+      const winLevel = document.getElementById('win-level');
+      const startBtn = document.getElementById('start-game-btn');
+      const newGameBtn = document.getElementById('new-game-btn');
+      const pauseBtn = document.getElementById('pause-btn');
+      const playAgainBtn = document.getElementById('play-again-btn');
+
+      // ====================== СОСТОЯНИЕ ИГРЫ ======================
+
+      // Единый объект состояния, чтобы избежать «глобального хаоса»
+      const state = {
+        running: false,    // идёт ли игровой цикл
+        paused: false,     // на паузе ли игра
+        score: 0,
+        levelIndex: 0,     // индекс текущего уровня в массиве LEVELS
+        lives: START_LIVES,
+        ship: null,        // объект корабля { x, y, el }
+        defenseEl: null,   // DOM-элемент защитной ограды
+        defenseY: 0,       // Y-координата ограды (рубеж вторжения)
+        enemies: [],       // массив врагов
+
+        bullets: [],       // массив снарядов игрока
+        enemyBullets: [],  // массив снарядов врагов
+        enemyDir: 1,       // направление движения роя врагов (1 — вправо, -1 — влево)
+        enemyVDir: 1,      // вертикальное направление роя (1 — вниз/наступление, -1 — отход на шаг)
+        enemySpeed: 0.8,   // текущая горизонтальная скорость роя
+        lastShot: 0,       // время последнего выстрела игрока
+        keys: {},          // нажатые клавиши
+        animTime: 0,       // накопленное время (для паттернов движения)
+        lastFrame: 0,      // метка времени предыдущего кадра
+        loopId: 0          // токен поколения игрового цикла (чтобы не плодить циклы)
+      };
+
+
+      // ====================== ИНИЦИАЛИЗАЦИЯ ======================
+
+      // Полный сброс игры и запуск с первого уровня
+      function initGame() {
+        // Замеряем актуальные размеры поля
+        FIELD.width = field.clientWidth;
+        FIELD.height = field.clientHeight;
+
+        // Очищаем поле от прошлых объектов
+        clearField();
+
+        // Сброс параметров состояния
+        state.score = 0;
+        state.levelIndex = 0;
+        state.lives = START_LIVES;
+        state.bullets = [];
+        state.enemyBullets = [];
+        state.paused = false;
+
+        // Создаём корабль и первый уровень
+        createShip();
+        loadLevel(state.levelIndex);
+
+        updateHUD();
+
+        // Запускаем игровой цикл.
+        // Новый токен поколения гарантирует, что прошлый цикл (если он ещё жив
+        // после повторного запуска «Новая игра») завершится и не будет дублировать update().
+        state.running = true;
+        state.lastFrame = performance.now();
+        const myLoopId = ++state.loopId;
+        requestAnimationFrame((now) => gameLoop(now, myLoopId));
+      }
+
+
+      // Полная очистка игрового поля от DOM-объектов
+      function clearField() {
+        field.querySelectorAll('.card, .bullet, .defense-line').forEach(el => el.remove());
+        state.enemies = [];
+        state.bullets = [];
+        state.enemyBullets = [];
+        state.defenseEl = null;
+      }
+
+      // Создание корабля игрока по центру внизу поля
+      function createShip() {
+        const el = document.createElement('div');
+        el.className = 'card ship';
+        el.textContent = '🚀';
+        field.appendChild(el);
+
+        state.ship = {
+          x: (FIELD.width - SHIP.width) / 2,
+          y: FIELD.height - SHIP.height - 10,
+          el: el
+        };
+        positionElement(el, state.ship.x, state.ship.y);
+
+        // Создаём защитную ограду над кораблём (рубеж вторжения врагов)
+        createDefenseLine();
+      }
+
+      // Создание защитной ограды: рубеж выше корабля с зоной для манёвра
+      function createDefenseLine() {
+        // Y-координата ограды = верх корабля минус свободный зазор для манёвра
+        state.defenseY = state.ship.y - MANEUVER_GAP;
+
+        const el = document.createElement('div');
+        el.className = 'defense-line';
+        el.style.top = state.defenseY + 'px';
+        field.appendChild(el);
+        state.defenseEl = el;
+      }
+
+
+      // Загрузка уровня: создаём сетку врагов согласно конфигурации
+      function loadLevel(index) {
+        const cfg = LEVELS[index];
+        state.enemyDir = 1;
+        state.enemySpeed = cfg.speed;
+        state.animTime = 0;
+
+        const marginTop = 16;   // отступ сверху
+        const gapX = 12;        // горизонтальный зазор между врагами
+        const gapY = 8;         // вертикальный зазор между рядами
+
+        // Единый размер ячейки, чтобы враги разных типов не накладывались друг на друга.
+        // Берём максимальные габариты среди используемых типов как «шаг» сетки.
+        const maxW = Math.max(...cfg.types.map(t => ENEMY_TYPES[t].width));
+        const maxH = Math.max(...cfg.types.map(t => ENEMY_TYPES[t].height));
+        const cellW = Math.min(maxW, (FIELD.width - 40) / cfg.cols - gapX);
+        const rowPitch = maxH + gapY;  // фиксированный шаг между рядами
+
+        const gridWidth = cfg.cols * cellW + (cfg.cols - 1) * gapX;
+        const startX = (FIELD.width - gridWidth) / 2;
+
+        for (let row = 0; row < cfg.rows; row++) {
+          for (let col = 0; col < cfg.cols; col++) {
+            // Выбираем тип врага: чем выше ряд, тем «дороже» враг (если тип доступен)
+            const typeId = pickEnemyType(cfg.types, row, cfg.rows);
+            const type = ENEMY_TYPES[typeId];
+
+            // Центрируем врага внутри ячейки сетки (по горизонтали и вертикали)
+            const x = startX + col * (cellW + gapX) + (cellW - type.width) / 2;
+            const y = marginTop + row * rowPitch + (maxH - type.height) / 2;
+
+            createEnemy(typeId, x, y, col, row);
+          }
+        }
+      }
+
+
+      // Выбор типа врага в зависимости от ряда (верхние ряды — более ценные)
+      function pickEnemyType(types, row, totalRows) {
+        if (types.length === 1) return types[0];
+        // Верхний ряд — самый ценный доступный тип, нижние — базовые
+        if (row === 0 && types.includes(3)) return 3;
+        if (row <= 1 && types.includes(2)) return 2;
+        return types[0];
+      }
+
+      // Создание одного врага и добавление его в состояние
+      function createEnemy(typeId, x, y, col, row) {
+        const type = ENEMY_TYPES[typeId];
+        const el = document.createElement('div');
+        el.className = 'card enemy ' + type.className;
+        el.textContent = type.symbol;
+        // CSS-переменные для анимаций появления/смерти (используют transform)
+        el.style.setProperty('--x', x + 'px');
+        el.style.setProperty('--y', y + 'px');
+        field.appendChild(el);
+
+        const enemy = {
+          x, y,
+          baseX: x,        // исходная X-координата (для паттерна «змейка»)
+          width: type.width,
+          height: type.height,
+          typeId,
+          points: type.points,
+          speedFactor: type.speedFactor,
+          col, row,
+          el
+        };
+        positionElement(el, x, y);
+        state.enemies.push(enemy);
+      }
+
+      // ====================== ОБРАБОТКА ВВОДА ======================
+
+      // Регистрируем нажатия и отпускания клавиш
+      function onKeyDown(e) {
+        const k = e.key.toLowerCase();
+        if (['arrowleft', 'arrowright', 'a', 'd', ' '].includes(k) ||
+            ['arrowleft', 'arrowright'].includes(e.key.toLowerCase())) {
+          e.preventDefault();
+        }
+        state.keys[k] = true;
+
+        // Пробел — выстрел (обрабатываем сразу для отзывчивости)
+        if (k === ' ') {
+          shoot();
+        }
+      }
+
+      function onKeyUp(e) {
+        state.keys[e.key.toLowerCase()] = false;
+      }
+
+      // Выстрел игрока с учётом перезарядки
+      function shoot() {
+        if (!state.running || state.paused || !state.ship) return;
+        const now = performance.now();
+        if (now - state.lastShot < SHIP.shootCooldown) return;
+        state.lastShot = now;
+
+        const el = document.createElement('div');
+        el.className = 'bullet';
+        field.appendChild(el);
+
+        const bx = state.ship.x + SHIP.width / 2 - 2.5;
+        const by = state.ship.y - 14;
+        positionElement(el, bx, by);
+        state.bullets.push({ x: bx, y: by, el });
+      }
+
+      // ====================== ОБНОВЛЕНИЕ СОСТОЯНИЯ ======================
+
+      // Основное обновление логики за один кадр
+      function update(dt) {
+        moveShip();
+        moveBullets();
+        moveEnemyBullets();
+        moveEnemies(dt);
+        enemyTryShoot();
+        checkCollisions();
+        checkLevelClear();
+      }
+
+      // Перемещение корабля по нажатым клавишам
+      function moveShip() {
+        if (!state.ship) return;
+        let dx = 0;
+        if (state.keys['arrowleft'] || state.keys['a']) dx -= SHIP.speed;
+        if (state.keys['arrowright'] || state.keys['d']) dx += SHIP.speed;
+
+        state.ship.x += dx;
+        // Ограничиваем корабль границами поля
+        state.ship.x = clamp(state.ship.x, 0, FIELD.width - SHIP.width);
+        positionElement(state.ship.el, state.ship.x, state.ship.y);
+      }
+
+      // Движение снарядов игрока (вверх) и удаление вылетевших за поле
+      function moveBullets() {
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+          const b = state.bullets[i];
+          b.y -= BULLET_SPEED;
+          if (b.y < -20) {
+            b.el.remove();
+            state.bullets.splice(i, 1);
+          } else {
+            positionElement(b.el, b.x, b.y);
+          }
+        }
+      }
+
+      // Движение снарядов врагов (вниз)
+      function moveEnemyBullets() {
+        for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+          const b = state.enemyBullets[i];
+          b.y += ENEMY_BULLET_SPEED;
+          if (b.y > FIELD.height + 20) {
+            b.el.remove();
+            state.enemyBullets.splice(i, 1);
+          } else {
+            positionElement(b.el, b.x, b.y);
+          }
+        }
+      }
+
+      // Движение роя врагов с учётом паттерна текущего уровня
+      function moveEnemies(dt) {
+        if (state.enemies.length === 0) return;
+        const cfg = LEVELS[state.levelIndex];
+        state.animTime += dt;
+
+        // Паттерн «accelerate»: чем меньше врагов осталось, тем быстрее рой.
+        // Ускорение ограничено множителем MAX_ACCEL, чтобы рой не разгонялся слишком сильно.
+        let speed = state.enemySpeed;
+        if (cfg.pattern === 'accelerate') {
+          const aliveRatio = state.enemies.length / (cfg.rows * cfg.cols);
+          speed = state.enemySpeed * (1 + (1 - aliveRatio) * (MAX_ACCEL - 1));
+        }
+
+
+        // Проверяем, достиг ли рой левого/правого края
+        let hitEdge = false;
+        for (const en of state.enemies) {
+          const nextX = en.x + speed * state.enemyDir;
+          if (nextX <= 0 || nextX + en.width >= FIELD.width) {
+            hitEdge = true;
+            break;
+          }
+        }
+
+        // При достижении края рой меняет направление и делает вертикальный шаг.
+        if (hitEdge) {
+          state.enemyDir *= -1;
+
+          // Самый нижний край роя в текущий момент
+          let lowestBottom = -Infinity;
+          for (const en of state.enemies) {
+            lowestBottom = Math.max(lowestBottom, en.y + en.height);
+          }
+
+          // Логика «наступление ↔ отход»:
+          // — пока рой наступает (vDir = 1) и следующий шаг вниз НЕ пересекает ограду,
+          //   он опускается вниз;
+          // — если следующий шаг вниз достиг бы ограды, рой вместо этого отступает
+          //   на один шаг вверх (vDir = -1);
+          // — после шага вверх рой снова начинает наступать.
+          // Так враги «толкутся» у рубежа, пока их не уничтожат или они не убьют игрока.
+          if (state.enemyVDir > 0 && lowestBottom + cfg.descend >= state.defenseY) {
+            state.enemyVDir = -1; // отход на один шаг вверх
+          } else if (state.enemyVDir < 0) {
+            state.enemyVDir = 1;  // возобновляем наступление
+          }
+
+          for (const en of state.enemies) {
+            en.y += cfg.descend * state.enemyVDir;
+            en.baseX += speed * state.enemyDir;
+            en.x += speed * state.enemyDir;
+          }
+        } else {
+          for (const en of state.enemies) {
+            en.baseX += speed * state.enemyDir * en.speedFactor;
+            en.x = en.baseX;
+
+            // Паттерн «змейка»: общее для всего роя волнообразное смещение по X.
+            // Малая амплитуда (меньше половины зазора), чтобы враги не накладывались.
+            if (cfg.pattern === 'snake') {
+              const wave = Math.sin(state.animTime / 360) * 6;
+              en.x = en.baseX + wave;
+            }
+          }
+        }
+
+        // Отрисовка позиций врагов.
+        // Враги не пересекают ограду: при подходе к рубежу они отступают на шаг
+        // и снова наступают (см. логику выше), поэтому потери жизни здесь нет.
+        for (const en of state.enemies) {
+          positionElement(en.el, en.x, en.y);
+        }
+
+      }
+
+      // Враги случайно стреляют вниз с заданной вероятностью
+      function enemyTryShoot() {
+        const cfg = LEVELS[state.levelIndex];
+        for (const en of state.enemies) {
+          if (Math.random() < cfg.enemyFireChance) {
+            const el = document.createElement('div');
+            el.className = 'bullet enemy-bullet';
+            field.appendChild(el);
+            const bx = en.x + en.width / 2 - 2.5;
+            const by = en.y + en.height;
+            positionElement(el, bx, by);
+            state.enemyBullets.push({ x: bx, y: by, el });
+          }
+        }
+      }
+
+      // ====================== СТОЛКНОВЕНИЯ ======================
+
+      // Проверка всех столкновений снарядов и объектов
+      function checkCollisions() {
+        // Снаряды игрока против врагов
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+          const b = state.bullets[i];
+          for (let j = state.enemies.length - 1; j >= 0; j--) {
+            const en = state.enemies[j];
+            if (rectsOverlap(b.x, b.y, 5, 16, en.x, en.y, en.width, en.height)) {
+              // Попадание: удаляем снаряд, уничтожаем врага, добавляем очки
+              b.el.remove();
+              state.bullets.splice(i, 1);
+              destroyEnemy(j);
+              addScore(en.points);
+              break;
+            }
+          }
+        }
+
+        // Снаряды врагов против корабля
+        for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+          const b = state.enemyBullets[i];
+          if (rectsOverlap(b.x, b.y, 5, 16, state.ship.x, state.ship.y, SHIP.width, SHIP.height)) {
+            b.el.remove();
+            state.enemyBullets.splice(i, 1);
+            loseLife(false);
+            return;
+          }
+        }
+      }
+
+      // Уничтожение врага с анимацией исчезновения
+      function destroyEnemy(index) {
+        const en = state.enemies[index];
+        state.enemies.splice(index, 1);
+        en.el.classList.add('dying');
+        // Удаляем элемент после завершения анимации
+        setTimeout(() => en.el.remove(), 300);
+      }
+
+      // ====================== ЖИЗНИ И ПЕРЕХОД УРОВНЕЙ ======================
+
+      // Потеря жизни. fromInvasion = true, если враги дошли до низа
+      function loseLife(fromInvasion) {
+        state.lives--;
+        updateHUD();
+
+        // Анимация попадания по кораблю
+        if (state.ship) {
+          state.ship.el.classList.add('hit');
+          setTimeout(() => state.ship && state.ship.el.classList.remove('hit'), 500);
+        }
+
+        if (state.lives <= 0) {
+          endGame(false);
+          return;
+        }
+
+        // Если враги вторглись до низа — перезапускаем текущий уровень
+        if (fromInvasion) {
+          clearField();
+          createShip();
+          loadLevel(state.levelIndex);
+        } else {
+          // Иначе просто убираем снаряды врагов, давая игроку передышку
+          state.enemyBullets.forEach(b => b.el.remove());
+          state.enemyBullets = [];
+        }
+      }
+
+      // Проверка очистки уровня: если врагов не осталось — следующий уровень или победа
+      function checkLevelClear() {
+        if (state.enemies.length > 0) return;
+        // Ждём, пока долетят/исчезнут анимации, прежде чем грузить новый уровень
+        if (state.levelIndex < LEVELS.length - 1) {
+          state.levelIndex++;
+          updateHUD();
+          // Небольшая пауза перед загрузкой новой волны
+          state.bullets.forEach(b => b.el.remove());
+          state.bullets = [];
+          state.enemyBullets.forEach(b => b.el.remove());
+          state.enemyBullets = [];
+          loadLevel(state.levelIndex);
+        } else {
+          // Все уровни пройдены — победа
+          endGame(true);
+        }
+      }
+
+      // ====================== ОЧКИ И HUD ======================
+
+      // Добавление очков и обновление HUD
+      function addScore(points) {
+        state.score += points;
+        updateHUD();
+      }
+
+      // Обновление отображения счёта, уровня и жизней
+      function updateHUD() {
+        scoreDisplay.textContent = state.score;
+        levelDisplay.textContent = state.levelIndex + 1;
+        livesDisplay.textContent = state.lives > 0
+          ? '♥'.repeat(state.lives)
+          : '—';
+      }
+
+      // ====================== ОКОНЧАНИЕ ИГРЫ ======================
+
+      // Завершение игры: победа (won=true) или поражение (won=false)
+      function endGame(won) {
+        state.running = false;
+        winMessage.classList.toggle('defeat', !won);
+        winTitle.textContent = won ? '🎉 Победа!' : '💥 Игра окончена';
+        winSubtitle.textContent = won
+          ? 'Поздравляем! Вы прошли все уровни!'
+          : 'Враги одержали верх. Попробуйте ещё раз!';
+        winScore.textContent = state.score;
+        winLevel.textContent = state.levelIndex + 1;
+        winMessage.classList.remove('hidden');
+      }
+
+      // ====================== ИГРОВОЙ ЦИКЛ ======================
+
+      // Главный цикл на requestAnimationFrame.
+      // myLoopId — токен поколения: если запущен новый цикл (после «Новая игра»),
+      // старый завершится, как только его id перестанет совпадать с актуальным.
+      function gameLoop(now, myLoopId) {
+        if (!state.running || myLoopId !== state.loopId) return;
+
+        const dt = now - state.lastFrame;
+        state.lastFrame = now;
+
+        if (!state.paused) {
+          update(dt);
+        }
+        requestAnimationFrame((t) => gameLoop(t, myLoopId));
+      }
+
+      // ====================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ======================
+
+      // Установка позиции элемента через transform (для плавности/производительности)
+      function positionElement(el, x, y) {
+        el.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+      }
+
+      // Ограничение значения в диапазоне [min, max]
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      // Проверка пересечения двух прямоугольников (AABB)
+      function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+        return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+      }
+
+      // ====================== ОБРАБОТЧИКИ КНОПОК ======================
+
+      // Старт новой игры со стартового экрана
+      startBtn.addEventListener('click', () => {
+        startScreen.classList.add('hidden');
+        winMessage.classList.add('hidden');
+        widget.focus();
+        initGame();
+      });
+
+      // Кнопка «Новая игра» — мгновенный перезапуск
+      newGameBtn.addEventListener('click', () => {
+        startScreen.classList.add('hidden');
+        winMessage.classList.add('hidden');
+        widget.focus();
+        initGame();
+      });
+
+      // Кнопка «Играть снова» в окне окончания
+      playAgainBtn.addEventListener('click', () => {
+        winMessage.classList.add('hidden');
+        widget.focus();
+        initGame();
+      });
+
+      // Кнопка паузы
+      pauseBtn.addEventListener('click', () => {
+        if (!state.running) return;
+        state.paused = !state.paused;
+        pauseBtn.textContent = state.paused ? 'Продолжить' : 'Пауза';
+      });
+
+      // Глобальные обработчики клавиатуры
+      document.addEventListener('keydown', onKeyDown);
+      document.addEventListener('keyup', onKeyUp);
+
+      // ====================== ОПЦИОНАЛЬНО: УПРАВЛЕНИЕ МЫШЬЮ/TOUCH ======================
+
+      // Движение корабля за указателем и стрельба по клику/тапу
+      field.addEventListener('mousemove', (e) => {
+        if (!state.running || state.paused || !state.ship) return;
+        const rect = field.getBoundingClientRect();
+        const x = e.clientX - rect.left - SHIP.width / 2;
+        state.ship.x = clamp(x, 0, FIELD.width - SHIP.width);
+        positionElement(state.ship.el, state.ship.x, state.ship.y);
+      });
+
+      field.addEventListener('mousedown', () => shoot());
+
+      field.addEventListener('touchmove', (e) => {
+        if (!state.running || state.paused || !state.ship) return;
+        e.preventDefault();
+        const rect = field.getBoundingClientRect();
+        const x = e.touches[0].clientX - rect.left - SHIP.width / 2;
+        state.ship.x = clamp(x, 0, FIELD.width - SHIP.width);
+        positionElement(state.ship.el, state.ship.x, state.ship.y);
+      }, { passive: false });
+
+      field.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        shoot();
+      }, { passive: false });
+
+      })();
+    }
+
+    // Запускаем инициализацию
+    initializeGame();
+  }
+
+  // Дожидаемся готовности DOM
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupGame);
+  } else {
+    setupGame();
+  }
+  })();
+  </script>
